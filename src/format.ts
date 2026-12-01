@@ -27,6 +27,10 @@ export function formatDiagnostics(filePath: string, result: DiagnosticResult, cw
     return `\n⚠ LSP diagnostics for ${filePath}: no issues${otherFilesFooter(result, cwd)}`;
   }
 
+  if (relevant.length === 0 && result.status === "timeout" && result.otherFiles.length === 0) {
+    return `\nLSP diagnostics for ${filePath}: no result yet (language server still analysing; edit again to re-check)`;
+  }
+
   const lines = relevant.map((d) => {
     const severity = d.severity === DiagnosticSeverity.Error ? "error" : "warning";
     const line = d.range.start.line + 1;

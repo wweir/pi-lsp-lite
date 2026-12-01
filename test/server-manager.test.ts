@@ -295,23 +295,23 @@ describe("Retry logic", () => {
     await manager.shutdownAll();
   });
 
-  it("retries and succeeds when server publishes on 3rd attempt", async () => {
-    const publish3rdConfig: LanguageServerConfig = {
-      id: "fake-publish3rd",
+  it("retries extend the wait instead of resending the document", async () => {
+    const slowConfig: LanguageServerConfig = {
+      id: "fake-slow",
       extensions: [".go"],
       command: tsxPath,
-      args: [fakeServerPath, "--run", '--options={"publishOnAttempt":3}'],
+      args: [fakeServerPath, "--run", '--options={"diagnosticDelay":700}'],
       rootPatterns: ["go.mod"],
     };
-    const manager = createServerManager({ diagnosticTimeout: 500 });
+    const manager = createServerManager({ diagnosticTimeout: 300 });
     const dir = await makeTempDir();
     await writeFile(join(dir, "go.mod"), "module test");
     const filePath = join(dir, "main.go");
     await writeFile(filePath, "package main");
 
-    const result = await manager.handleEdit(filePath, publish3rdConfig, dir);
+    const result = await manager.handleEdit(filePath, slowConfig, dir);
     assert.equal(result.status, "ok");
-    assert.equal(result.retryAttempts, 2);
+    assert.ok(result.retryAttempts >= 1, `expected at least one extended wait, got ${result.retryAttempts}`);
     assert.ok(result.diagnostics.length > 0);
 
     await manager.shutdownAll();
@@ -339,11 +339,11 @@ describe("Retry logic", () => {
   });
 
   it("per-server maxRetries on LanguageServerConfig overrides manager default", async () => {
-    const publish2ndConfig: LanguageServerConfig = {
-      id: "fake-publish2nd",
+    const slowConfig: LanguageServerConfig = {
+      id: "fake-slow2",
       extensions: [".go"],
       command: tsxPath,
-      args: [fakeServerPath, "--run", '--options={"publishOnAttempt":2}'],
+      args: [fakeServerPath, "--run", '--options={"diagnosticDelay":500}'],
       rootPatterns: ["go.mod"],
       maxRetries: 1,
     };
@@ -354,7 +354,7 @@ describe("Retry logic", () => {
     const filePath = join(dir, "main.go");
     await writeFile(filePath, "package main");
 
-    const result = await manager.handleEdit(filePath, publish2ndConfig, dir);
+    const result = await manager.handleEdit(filePath, slowConfig, dir);
     assert.equal(result.status, "ok");
     assert.equal(result.retryAttempts, 1);
     assert.ok(result.diagnostics.length > 0);

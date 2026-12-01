@@ -47,7 +47,7 @@ describe("formatDiagnostics", () => {
     assert.equal(output, "");
   });
 
-  it("returns timeout message for timeout with no diagnostics", () => {
+  it("says no result yet for timeout with no diagnostics", () => {
     const result: DiagnosticResult = {
       status: "timeout",
       diagnostics: [],
@@ -56,8 +56,9 @@ describe("formatDiagnostics", () => {
     };
 
     const output = formatDiagnostics("main.go", result);
-    assert.ok(output.includes("timed out"));
+    assert.ok(output.includes("no result yet"), `expected 'no result yet' in: ${output}`);
     assert.ok(output.includes("main.go"));
+    assert.ok(!output.includes("no issues"), "a timeout must never read as an all-clear");
   });
 
   it("includes 'timed out, may be incomplete' for timeout with diagnostics", () => {
@@ -163,7 +164,7 @@ describe("formatDiagnostics", () => {
   it("uses singular 'retry' when retryAttempts is 1", () => {
     const result: DiagnosticResult = {
       status: "timeout",
-      diagnostics: [],
+      diagnostics: [makeDiag(DiagnosticSeverity.Error, "some error")],
       otherFiles: [],
       retryAttempts: 1,
     };

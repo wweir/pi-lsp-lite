@@ -24,6 +24,8 @@ export const builtinLanguages: LanguageServerConfig[] = [
     command: "rust-analyzer",
     args: [],
     rootPatterns: ["Cargo.toml"],
+    // Pull-only for native diagnostics: one wait covers the workspace load, and
+    // retrying cannot produce an answer the readiness gate would not have waited for.
     diagnosticTimeout: 30_000,
   },
   {

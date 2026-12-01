@@ -217,7 +217,9 @@ export function createServerManager(options: ServerManagerOptions = {}): ServerM
     const uri = fileUri(filePath);
     const content = await readFile(filePath, "utf-8");
     const timeout = perServerTimeout.get(server.config.id) ?? server.config.diagnosticTimeout ?? diagnosticTimeout;
-    const retries = getMaxRetries(server.config);
+    // A pull wait already ends the moment the server is ready; retrying would only
+    // repeat the same wait, so retries stay a push-only concern.
+    const retries = server.client.supportsPullDiagnostics() ? 0 : getMaxRetries(server.config);
 
     if (server.openDocuments.has(uri)) {
       server.client.didChange(uri, content);
@@ -234,8 +236,8 @@ export function createServerManager(options: ServerManagerOptions = {}): ServerM
       const jitter = baseDelay * Math.random() * 0.5;
       await new Promise((resolve) => setTimeout(resolve, baseDelay + jitter));
 
-      server.client.didChange(uri, content);
-      server.openDocuments.set(uri, Date.now());
+      // Re-sending identical text bumps the document generation and discards any
+      // in-flight result, so a retry only extends the wait.
       const result = await server.client.waitForDiagnostics(uri, timeout);
       result.retryAttempts = attempt + 1;
 
